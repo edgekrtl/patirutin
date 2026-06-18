@@ -1563,14 +1563,15 @@ const ONBOARDING_SLIDES = [
   },
 ];
 
-function OnboardingScreen({ onFinish }) {
+function OnboardingScreen({ onFinish, userId }) {
   const [slide, setSlide] = useState(0);
   const current = ONBOARDING_SLIDES[slide];
   const isLast = slide === ONBOARDING_SLIDES.length - 1;
 
   const handleNext = () => {
     if (isLast) {
-      localStorage.setItem('patirutin_onboarded', '1');
+      if (userId) localStorage.setItem(`patirutin_onboarded_${userId}`, '1');
+      localStorage.setItem('patirutin_onboarded', '1'); // eski anahtar uyumluluğu
       onFinish();
     } else {
       setSlide(s => s + 1);
@@ -2213,7 +2214,7 @@ export default function App() {
         setActiveDogIdState(primaryDogId);
 
         // Mevcut kullanıcı → onboarding'i atla
-        localStorage.setItem('patirutin_onboarded', '1');
+        localStorage.setItem(`patirutin_onboarded_${user.id}`, '1');
         setShowOnboarding(false);
       } else if (allDogs.length > 0) {
         // Supabase'de veri yok ama localStorage'da var
@@ -2229,7 +2230,10 @@ export default function App() {
         // Gerçekten yeni kullanıcı → onboarding göster
         setDog(null);
         setDogs([]);
-        if (localStorage.getItem('patirutin_onboarded') !== '1') {
+        const alreadyOnboarded =
+          localStorage.getItem(`patirutin_onboarded_${user.id}`) === '1' ||
+          localStorage.getItem('patirutin_onboarded') === '1'; // eski anahtar uyumluluğu
+        if (!alreadyOnboarded) {
           setShowOnboarding(true);
         }
       }
@@ -2290,6 +2294,8 @@ export default function App() {
       setActiveDogId(dogId, user.id);
       setActiveDogIdState(dogId);
 
+      // Bu cihazda onboarding tamamlandı olarak işaretle
+      localStorage.setItem(`patirutin_onboarded_${user.id}`, '1');
       setShowProfile(false);
       if (saveErr) {
         setToast('💾 Profil cihaza kaydedildi ama buluta gönderilemedi. Senkronize et butonunu dene.');
@@ -2448,7 +2454,7 @@ export default function App() {
 
   // ── Onboarding
   if (showOnboarding) return (
-    <OnboardingScreen onFinish={()=>setShowOnboarding(false)}/>
+    <OnboardingScreen userId={user?.id} onFinish={()=>setShowOnboarding(false)}/>
   );
 
   const pred    = dog ? calcPrediction(dog, events, homeAlone, nt) : null;
